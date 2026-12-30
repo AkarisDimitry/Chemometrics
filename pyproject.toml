@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "akaris-chemometrics"
+version = "0.1.0"
+description = "Functional alignment of pure vectors and multiway chemometric analysis"
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.24", "scipy>=1.10", "scikit-learn>=1.3"]
+
+[project.optional-dependencies]
+tensor = ["tensorly>=0.9,<1"]
+visualization = ["matplotlib>=3.7", "pillow>=10"]
+docs = ["sphinx>=7", "sphinx-rtd-theme>=2"]
+
+[project.scripts]
+chemometrics-demo = "chemometrics.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]

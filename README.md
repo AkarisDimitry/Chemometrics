@@ -1,217 +1,120 @@
+# Chemometrics & FAPV: Multiway Chromatographic Analysis
 
-# RSC Analytical Methods - Chemometrics Algorithms
+[![Tests](https://github.com/AkarisDimitry/Chemometrics/actions/workflows/tests.yml/badge.svg)](https://github.com/AkarisDimitry/Chemometrics/actions/workflows/tests.yml)
+[![Documentation](https://github.com/AkarisDimitry/Chemometrics/actions/workflows/pages.yml/badge.svg)](https://akarisdimitry.github.io/Chemometrics/)
 
-## Installation Guide
+Unified chemometric algorithms for functional chromatographic alignment,
+spectral resolution, tensor decomposition, quantitative calibration and
+reproducible synthetic experiments.
 
-### Install python 3.X
+The Functional Alignment of Pure Vectors (FAPV) project is integrated here.
+Both original Git histories are preserved, and the
+[FAPV repository](https://github.com/AkarisDimitry/FAPV_FourWay_Chromatographic_Alignment)
+points to this maintained implementation.
 
-#### Linux
+![Animated four-way chromatographic analysis](examples/results/fapv_alignment.gif)
 
-- **Check if you already have Python installed**
-```bash
-python --version
-```
+The gallery simulates 48 samples with overlapping analytes and a test-only
+interferent, resolves the pure profiles, restores retention alignment and
+evaluates a calibration model on independent test samples.
 
-- **Step 1: Update and Refresh Repository Lists (optional)**
-```bash
-sudo apt update
-```
-
-- **Step 2: Install Supporting Software (optional)**
-```bash
-sudo apt install software-properties-common
-```
-
-- **Step 3: Add Deadsnakes PPA (optional)**
-```bash
-sudo add-apt-repository ppa:deadsnakes/ppa
-sudo apt update
-```
-
-- **Step 4: Install Python 3**
-```bash
-sudo apt install python3.8
-```
-
-- **Or FTP installation**
-```bash
-wget https://www.python.org/ftp/python/Python-3.9.1.tgz   
-```
-
-#### Windows
-
-1. **Step 1: Select Version of Python to Install and Download Python Executable Installer**
-- [Download Python for Windows](https://www.python.org/downloads/windows/)
-
-2. **Step 2: Run Executable Installer**
-
-3. **Step 3: Verify Python Was Installed On Windows (optional)**
-- Navigate to the directory in which Python was installed on the system. In our case, it is `C:\Users\Username\AppData\Local\Programs\Python\Python37` since we have installed the latest version.
-- Double-click python.exe.
-
-4. **Step 4: Verify Pip Was Installed (optional)**
-- Open the Start menu and type “cmd.”
-- Select the Command Prompt application.
-- Enter `pip -V` in the console. If Pip was installed successfully, you should see the appropriate output. If not, you might see the message: 
-```
-’pip’ is not recognized as an internal or external command, Operable program or batch file.
-```
-
-### INSTALLING NUMPY, scipy and matplotlib
-
-- [Official Installation Guide](https://scipy.org/install.html)
-  
-Installation methods include:
-- Distributions
-- pip
-- Package Manager
-- Source
-- Binaries
-
-Methods differ in ease of use, coverage, maintenance of old versions, system-wide versus local environment use, and control. We recommend the Scientific Python Distribution [Anaconda](https://www.anaconda.com/products/distribution).
-
-#### By CONDA (option 1)
+## Install
 
 ```bash
-# Best practice, use an environment rather than install in the base env
-conda create -n my-env
-conda activate my-env
-# If you want to install from conda-forge
-conda config --env --add channels conda-forge
-# The actual install command
-conda install numpy scipy matplotlib 
+git clone https://github.com/AkarisDimitry/Chemometrics.git
+cd Chemometrics
+pip install .
+pip install ".[tensor,visualization]"  # optional PARAFAC and plotting tools
 ```
 
-#### By PIP (option 2 – recommended for new python users)  
-```bash
-pip install --user numpy scipy matplotlib 
-```
+Python 3.10+, NumPy, SciPy and scikit-learn are required.
 
-#### Install system-wide via a package manager (Ubuntu)
-```bash
-sudo apt-get install python-numpy python-scipy python-matplotlib
-```
-
-## Example Code
-
-### Step 1 - Load python libraries:
+## 30-second FAPV example
 
 ```python
-###########################################
-# Step 1 || Load python libraries #
-###########################################
-# warning suppression
-import warnings
-warnings.filterwarnings("ignore")
+from chemometrics import FAPV, Calibration, generate_chromatograms, rmse
 
-# load numeric libraries 
-import numpy as np
+data = generate_chromatograms(interferents=1)
+n = data.calibration_count
+model = FAPV(n_analytes=data.analytes, remove_interferents=True)
+model.fit(data.tensor[:n], data.spectra, data.retention_time)
+result = model.transform(data.tensor)
 
-# load graph libraries 
-import matplotlib.pyplot as plt
-
-# load chemometric libraries (Juan Manuel Lombardi)
-from alig import FAPV21
+areas = result.areas[:, :data.analytes]
+calibration = Calibration().fit(areas[:n], data.concentrations[:n, :data.analytes])
+predicted = calibration.predict(areas[n:])
+print(rmse(data.concentrations[n:, :data.analytes], predicted))
 ```
 
-### Step 2 – Load your data (can be done in many different ways):
+Three-way data use `(samples, spectral, retention)`; four-way data use
+`(samples, spectral1, spectral2, retention)`. Known pure spectra have one
+component per row.
 
-```python
-###########################################
-# Step 2 || Load data #
-###########################################
-# ******** DATA ******** #
-# load calibration data
-call_file = 'path/to/callfile'  # <span style="color:red">Specify your path here</span>
-calibration_data =      np.array([ np.loadtxt( fname='/'.join(call_file.split('/')[:-1])+'/' +str(n),  delimiter=None) for i, n in enumerate([m[:-1] for m in open(call_file, 'r') if m != '' and m != ' ' and len(m) > 2 ]) ])
- 
- # load test data
- call_file = 'path/to/testfile' # !!!!! Can be modified !!!!!
-test_data = np.array([ np.loadtxt( fname='/'.join(call_file.split('/')[:-1])+'/' +str(n),  delimiter=None) for i, n in enumerate([m[:-1] for m in open(call_file, 'r') if m != '' and m != ' ' and len(m) > 2 ]) ])
- 
- # join test and calibration data
- data = np.concatenate( (calibration_data, test_data), )
- print(data.shape)
-# ******** LOAD spectra ******** #
- # load spectra 1 #
- spectra01 = np.loadtxt( fname='load your spectra estimation')[:,0] 	 # !!!!! Can be modified !!!!! it is not an strict requirement
+## API
 
-# load spectra 2 #
-spectra02 = np.loadtxt( fname='load your spectra estimation')[:,1] # !!!!! Can be modified !!!!! it is not an strict requirement
+| Object | Purpose |
+| --- | --- |
+| `FAPV`, `AlignmentResult` | Three-/four-way functional alignment and extracted profiles |
+| `PeakDictionary`, `peak_shape` | Cached Gaussian, Lorentzian, Rayleigh and GIG bases |
+| `align_shifts` | Bounded FFT interval shifting |
+| `correlation_optimized_warping` | Continuous dynamic-programming warping |
+| `mcr_als` | Multivariate curve resolution with nonnegative least squares |
+| `parafac`, `parafac2` | TensorLy-backed multilinear decomposition |
+| `Calibration`, `rmse` | Linear/PLS inference and quantitative model evaluation |
+| `spectral_selectivity` | Matched spectral signature condition and similarity |
+| `generate_chromatograms` | Seeded simulated chromatographic tensor |
+| `load_samples` | Numeric NPY and text caller-file inputs |
+
+### Method
+
+Matched spectral signatures are resolved together using known component
+profiles. A functional dictionary is built once for the retention grid,
+with batched projection and optional local refinement of centers and widths.
+Calibration references are learned only on the supplied calibration tensor
+and stay fixed during transform. The method supports projection, integral
+and peak-preserving reconstructions, including optional removal of supplied
+interferent signatures.
+
+The original `from alig import FAPV21, FAPV32` interface remains available for
+dictionary-based FAPV workflows. The maintained package is organized under
+`src/chemometrics/`; historical experimental algorithms and revisions remain
+in the merged Git histories.
+
+## Gallery
+
+![Quantitative four-way FAPV dashboard](examples/results/fapv_dashboard.png)
+
+```bash
+pip install ".[visualization]"
+python examples/fapv_gallery.py
+chemometrics-demo
+chemometrics-demo --three-way
 ```
 
-**Note**: In line 24, replace `'path/to/callfile'` with your actual path to the calibration samples.
+For the displayed synthetic experiment, the 16 independent test samples have
+RMSE of approximately 0.00039, 0.00034 and 0.00089 in the three simulated
+concentration channels. Spectra are supplied as known synthetic profiles;
+experimental performance depends on spectral identifiability and validation.
 
-### Step 3 – RUN FAPV21 (this is our algorithm):
+## Documentation and tests
 
-```python
-###########################################
-# Step 3 || alignment process #
-###########################################
+[Documentation website](https://akarisdimitry.github.io/Chemometrics/)
 
- # ------ alignment proc ------ #
- # creating FAPV21 obj #
- FAPV21 = FAPV21() 
- S = [ np.array([spectra01, spectra02]) ] # !!!!! Can be modified !!!!! you can give FAPV21 spectra information
- 
- # - Set system information - #
- dictionary = {				
-		'D'		:	data,	
- 		'Ni'		:	number_of_interferts  	,	
- 		'Na'		:	number_of_analites  	,	
- 		'Nc'		:	number_of_calibrationsample 	,	
- 		'N'		:	number_of_samples 	,
-		'Nt'		:	number_of_testsamples	,	
- 		'a'		:	number_of_wellalignedchannels  	,	
- 		'S'		:	S  	, 	
- 		}					#################################################
- 
- FAPV21.import_data_dict(dictionary=dictionary) # import data into the models
- 
- # Aligned proc 
- Da, a, b = FAPV21.aling	( 	
- 					area			= 'gaussian_coeficient'	,
- 					mu_range		= np.arange(150, 300, 3)	, 
- 					non_negativity	= False			,
- 					sigma_range		= np.arange(4, 20, 0.7)	,
- 					SD			= {'mode':'constant'}	,	
-				)		 # solve the model
-
-# after this the well aligned data will be in ‘Da’ you can process with parafac, mcr-als, etc							 									
+```bash
+pip install ".[tensor,docs,visualization]"
+python -m unittest discover -s tests -v
+sphinx-build -W -b html docs/source docs/_build/html
 ```
 
-Line 65 call the FAPV21.aling method ( with the parameters given in lines 66 to 71).
+## Research references
 
-area : Mode in which the area is preserved. (default='gaussian_coeficient')
+- J. M. Lombardi and S. A. Bortolato, functional alignment of three-way
+  chromatographic-fluorescence data, *Microchemical Journal* 142 (2018), 219–228.
+  [DOI](https://doi.org/10.1016/j.microc.2018.06.041).
+- M. R. Alcaraz, M. Montemurro, P. L. Pisano, J. M. Lombardi and S. A. Bortolato,
+  functional data analysis of non-quadrilinear four-way chromatography,
+  *Analytica Chimica Acta* 1356 (2025), 344044.
+  [DOI](https://doi.org/10.1016/j.aca.2025.344044).
 
-mu_range : default=None (very wide and highly dense space exploration can be time consuming in some cases.). It is highly recommended to conveniently define the region to be explored and increase the density of the grid.
-
-sigma_range : default=None ( very wide and highly dense space exploration can be time consuming in some cases.). It is highly recommended to conveniently define the region to be explored and increase the density of the grid.
-
-Variable space mu and sigma. This parameter contains the values that allow generating a bounded functional subspace to explore. These parameters are used in a Gaussian function space, other types of functional spaces may depend on other parameters.
-
-SD : Defines a formal method to evaluate a good standard deviation reference (All aigen function will considerer ass a well aligned reference). (default : {'mode':'constant'})
-
-All posible inputs to be cosiderer in FAPV21.aling() method:
-
-D=None
-S=None
-Nc=None
-Na=None
-Ni=None
-Nt=None
-a=None
-shape='gaussian',
-area='gaussian_coeficient'
-non_negativity=True
-SD={'mode':'mean'}
-interference_elimination=False
-mu_range=None
-sigma_range=None 
-save=True
-v=1, 
-
-### Important Note
-
-It is imperative to correctly set all the input parameters. The user must know their data and have enough mathematical knowledge to define all the input variables.
-
+The package builds on the original research code. The demonstration data
+and regression tests are generated independently from the published experiments.

@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+build/
+dist/
+.venv/
+docs/_build/
+*.prof
+*.swp
+.ipynb_checkpoints/
+chemometrics_results.npz
+.DS_Store
